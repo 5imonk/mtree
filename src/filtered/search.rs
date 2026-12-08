@@ -12,11 +12,10 @@ use crate::search::{
 };
 use crate::stats::NodeStats;
 use crate::tree::{
-    metric_f64, DistanceType, KnnDistanceKey, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
+    cmp_f64, metric_f64, DistanceType, KnnDistanceKey, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
     UPPER_BOUND_FACTOR,
 };
 use std::cell::Cell;
-use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::hash::Hash;
 
@@ -337,9 +336,7 @@ where
             }
         }
         all.sort_by(|a, b| {
-            dist_as_f64(a.1)
-                .partial_cmp(&dist_as_f64(b.1))
-                .unwrap_or(Ordering::Equal)
+            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
         });
 
         let mut out = Vec::new();
@@ -699,9 +696,7 @@ where
             dist > min_r && dist <= max_r
         });
         all.sort_by(|a, b| {
-            dist_as_f64(a.1)
-                .partial_cmp(&dist_as_f64(b.1))
-                .unwrap_or(Ordering::Equal)
+            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
         });
 
         let mut out = Vec::new();
@@ -761,7 +756,7 @@ fn finish_filtered_knn(
     results.retain(|(_, dist, _)| {
         *dist <= final_radius * UPPER_BOUND_FACTOR || !final_radius.is_finite()
     });
-    results.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal));
+    results.sort_by(|a, b| cmp_f64(a.1, b.1));
 
     if include_inactive {
         results.drain(..).map(|(n, d, _)| (n, d)).collect()
@@ -797,7 +792,7 @@ fn finish_filtered_range_knn(
         let within_k = active_distances.len() < k || *dist <= final_cap * UPPER_BOUND_FACTOR;
         *dist > min_r && *dist <= max_r && within_k
     });
-    results.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal));
+    results.sort_by(|a, b| cmp_f64(a.1, b.1));
 
     if include_inactive {
         results.drain(..).map(|(n, d, _)| (n, d)).collect()

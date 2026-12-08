@@ -11,7 +11,7 @@
 //! oder implizit über einen `thread_local!` in [`MTree::knn_search`](crate::tree::MTree::knn_search).
 
 use crate::entry::EntryId;
-use crate::tree::{KnnDistanceKey, KnnQueueEntry};
+use crate::tree::{cmp_f64, KnnDistanceKey, KnnQueueEntry};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
@@ -24,20 +24,18 @@ pub(crate) struct KnnHitEntry {
 
 impl PartialEq for KnnHitEntry {
     fn eq(&self, other: &Self) -> bool {
-        self.dist == other.dist
+        self.cmp(other) == Ordering::Equal
     }
 }
 impl Eq for KnnHitEntry {}
 impl PartialOrd for KnnHitEntry {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        self.dist.partial_cmp(&other.dist)
+        Some(self.cmp(other))
     }
 }
 impl Ord for KnnHitEntry {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.dist
-            .partial_cmp(&other.dist)
-            .unwrap_or(Ordering::Equal)
+        cmp_f64(self.dist, other.dist)
     }
 }
 
@@ -91,5 +89,30 @@ pub(crate) fn with_tls_scratch<R>(f: impl FnOnce(&mut QueryScratch) -> R) -> R {
     match res {
         Ok(Some(r)) => r,
         _ => (f.take().unwrap())(&mut QueryScratch::new()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knn_hit_heap_accepts_nan_distance() {
+        let mut heap = BinaryHeap::new();
+        heap.push(KnnHitEntry {
+            dist: f64::NAN,
+            id: EntryId::from_index(0),
+        });
+        heap.push(KnnHitEntry {
+            dist: 1.0,
+            id: EntryId::from_index(1),
+        });
+        heap.push(KnnHitEntry {
+            dist: f64::INFINITY,
+            id: EntryId::from_index(2),
+        });
+        assert!(heap.pop().unwrap().dist.is_nan());
+        assert!(heap.pop().unwrap().dist.is_infinite());
+        assert_eq!(heap.pop().unwrap().dist, 1.0);
     }
 }

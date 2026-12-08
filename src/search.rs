@@ -15,11 +15,10 @@ use crate::search_config::{
 };
 use crate::stats::NodeStats;
 use crate::tree::{
-    metric_f64, DistanceType, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
+    cmp_f64, metric_f64, DistanceType, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
     UPPER_BOUND_FACTOR,
 };
 use std::cell::Cell;
-use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::hash::Hash;
 
@@ -145,8 +144,7 @@ fn finish_knn_hits(hits: &mut BinaryHeap<KnnHitEntry>) -> Vec<(EntryId, f64)> {
     let mut out: Vec<_> = hits.drain().map(|h| (h.id, h.dist)).collect();
     // Distanz primär; EntryId sekundär für deterministische Gleichstands-Ordnung.
     out.sort_by(|a, b| {
-        a.1.partial_cmp(&b.1)
-            .unwrap_or(Ordering::Equal)
+        cmp_f64(a.1, b.1)
             .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
     });
     out
@@ -563,7 +561,7 @@ where
         results.sort_by(|a, b| {
             let da = dist_as_f64(a.1);
             let db = dist_as_f64(b.1);
-            da.partial_cmp(&db).unwrap_or(Ordering::Equal)
+            cmp_f64(da, db)
         });
         results.into_iter().take(k).collect()
     }
@@ -802,9 +800,7 @@ where
             dist > min_r && dist <= max_r
         });
         all.sort_by(|a, b| {
-            dist_as_f64(a.1)
-                .partial_cmp(&dist_as_f64(b.1))
-                .unwrap_or(Ordering::Equal)
+            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
         });
         all.into_iter().take(k).collect()
     }

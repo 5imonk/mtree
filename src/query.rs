@@ -6,7 +6,7 @@ use crate::distance::{Distance, DynDistance};
 use crate::entry::EntryId;
 use crate::node::{NodeId, NodePtr};
 use crate::stats::NodeStats;
-use crate::tree::{metric_distance, metric_f64, DistanceType, MTree};
+use crate::tree::{cmp_f64, metric_distance, metric_f64, DistanceType, MTree};
 use std::collections::BinaryHeap;
 
 /// Queue-Eintrag für Query-Traversierung (min-heap auf Lower Bound).
@@ -21,7 +21,7 @@ struct QueueEntry {
 
 impl PartialEq for QueueEntry {
     fn eq(&self, other: &Self) -> bool {
-        self.distance_bound == other.distance_bound
+        self.cmp(other) == std::cmp::Ordering::Equal
     }
 }
 
@@ -29,16 +29,13 @@ impl Eq for QueueEntry {}
 
 impl PartialOrd for QueueEntry {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        other.distance_bound.partial_cmp(&self.distance_bound)
+        Some(self.cmp(other))
     }
 }
 
 impl Ord for QueueEntry {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        other
-            .distance_bound
-            .partial_cmp(&self.distance_bound)
-            .unwrap_or(std::cmp::Ordering::Equal)
+        cmp_f64(other.distance_bound, self.distance_bound)
     }
 }
 

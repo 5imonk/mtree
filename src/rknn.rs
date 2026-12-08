@@ -7,7 +7,7 @@
 use crate::entry::EntryId;
 use crate::knn_graph::KnnGraph;
 use crate::node::{NodeId, NodePtr};
-use crate::tree::{dist_value_as_f64, DistanceType, MTree};
+use crate::tree::{cmp_f64, dist_value_as_f64, DistanceType, MTree};
 use crate::distance::Distance;
 use crate::stats::NodeStats;
 use std::collections::BinaryHeap;
@@ -22,7 +22,7 @@ struct MaintHeapEntry {
 
 impl PartialEq for MaintHeapEntry {
     fn eq(&self, other: &Self) -> bool {
-        self.dist == other.dist && self.id == other.id
+        self.cmp(other) == Ordering::Equal
     }
 }
 impl Eq for MaintHeapEntry {}
@@ -34,9 +34,7 @@ impl PartialOrd for MaintHeapEntry {
 impl Ord for MaintHeapEntry {
     fn cmp(&self, other: &Self) -> Ordering {
         // Max-heap by dist (worst of knn candidates on top); tie-break by id.
-        self.dist
-            .partial_cmp(&other.dist)
-            .unwrap_or(Ordering::Equal)
+        cmp_f64(self.dist, other.dist)
             .then_with(|| self.id.slot_index().cmp(&other.id.slot_index()))
     }
 }
@@ -81,8 +79,7 @@ where
         let mut out = Vec::new();
         self.rknn_visit(root, needle, needle_eps, k, graph, &mut out);
         out.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(Ordering::Equal)
+            cmp_f64(dist_value_as_f64(a.1), dist_value_as_f64(b.1))
                 .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         Some(out)
@@ -302,8 +299,7 @@ where
                 .collect();
         } else {
             forward_hits.sort_by(|a, b| {
-                a.1.partial_cmp(&b.1)
-                    .unwrap_or(Ordering::Equal)
+                cmp_f64(a.1, b.1)
                     .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
             });
             forward_hits.truncate(k_max);
@@ -509,8 +505,7 @@ where
         let mut out = Vec::new();
         self.rknn_active_visit(root, needle, needle_eps, k, graph, &mut out);
         out.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(Ordering::Equal)
+            cmp_f64(dist_value_as_f64(a.1), dist_value_as_f64(b.1))
                 .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         Some(out)

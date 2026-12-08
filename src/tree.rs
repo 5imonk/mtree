@@ -10,6 +10,22 @@ use crate::stats::{DescendantCounter, NodeStats};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
+
+static NAN_ORDER_WARNED: AtomicBool = AtomicBool::new(false);
+
+/// Totale Ordnung auf `f64`. Endliche Werte und `±∞` wie `partial_cmp`.
+/// Ein `NaN` wird einmal gemeldet und danach über `total_cmp` eingeordnet.
+pub(crate) fn cmp_f64(a: f64, b: f64) -> Ordering {
+    if a.is_nan() || b.is_nan() {
+        if !NAN_ORDER_WARNED.swap(true, AtomicOrdering::Relaxed) {
+            eprintln!(
+                "mtree: NaN in a distance ordering; using total_cmp. This indicates a logic error upstream"
+            );
+        }
+    }
+    a.total_cmp(&b)
+}
 
 /// M-Tree Datenstruktur für effiziente Bereichs- und Nearest-Neighbor-Suche.
 ///
@@ -256,18 +272,18 @@ impl Default for KnnDistanceKey {
 }
 impl PartialEq for KnnDistanceKey {
     fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
+        self.cmp(other) == Ordering::Equal
     }
 }
 impl Eq for KnnDistanceKey {}
 impl PartialOrd for KnnDistanceKey {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        self.0.partial_cmp(&other.0)
+        Some(self.cmp(other))
     }
 }
 impl Ord for KnnDistanceKey {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.0.partial_cmp(&other.0).unwrap_or(Ordering::Equal)
+        cmp_f64(self.0, other.0)
     }
 }
 
@@ -283,21 +299,19 @@ pub(crate) struct KnnQueueEntry {
 }
 impl PartialEq for KnnQueueEntry {
     fn eq(&self, other: &Self) -> bool {
-        self.distance_bound == other.distance_bound
+        self.cmp(other) == Ordering::Equal
     }
 }
 impl Eq for KnnQueueEntry {}
 impl PartialOrd for KnnQueueEntry {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        other.distance_bound.partial_cmp(&self.distance_bound)
+        Some(self.cmp(other))
     }
 }
 impl Ord for KnnQueueEntry {
     fn cmp(&self, other: &Self) -> Ordering {
-        other
-            .distance_bound
-            .partial_cmp(&self.distance_bound)
-            .unwrap_or(Ordering::Equal)
+        // Min-Heap über die Lower Bound: kleinere Schranke ist „größer“ im Max-Heap.
+        cmp_f64(other.distance_bound, self.distance_bound)
     }
 }
 
@@ -1225,11 +1239,7 @@ where
             });
         }
 
-        distances.sort_by(|a, b| {
-            a.quotient
-                .partial_cmp(&b.quotient)
-                .unwrap_or(Ordering::Equal)
-        });
+        distances.sort_by(|a, b| cmp_f64(a.quotient, b.quotient));
 
         let mut boundary = from.len() / 2;
         if distances[boundary].quotient > 1.0 {

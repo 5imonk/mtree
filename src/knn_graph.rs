@@ -5,6 +5,7 @@
 //! Materialisierter kNN-Graph (Forward-Listen + Reverse) für RkNN / Mk-artige Pflege.
 
 use crate::entry::EntryId;
+use crate::tree::cmp_f64;
 
 /// Side-Struktur parallel zu `MTree::by_id` (Slot-Index).
 #[derive(Clone, Debug)]
@@ -98,8 +99,7 @@ impl KnnGraph {
         self.ensure_slot(id.slot_index());
         neighbors.truncate(self.k_max);
         neighbors.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(std::cmp::Ordering::Equal)
+            cmp_f64(a.1, b.1)
                 .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         // Drop reverse edges from previous forward.
@@ -175,8 +175,7 @@ impl KnnGraph {
         }
         list.push((cand, dist));
         list.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(std::cmp::Ordering::Equal)
+            cmp_f64(a.1, b.1)
                 .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         let mut dropped = None;
