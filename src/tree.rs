@@ -97,6 +97,10 @@ pub trait DistanceType: Copy + Send + Sync + PartialOrd + 'static {
     fn infinity() -> Self;
     fn zero() -> Self;
     fn sqrt(self) -> Self;
+    /// Sichere Konvertierung nach f64 (für Heap-Ordnung und Vergleiche).
+    fn to_f64(self) -> f64;
+    /// Sichere Konvertierung von f64.
+    fn from_f64(x: f64) -> Self;
 }
 
 impl DistanceType for f32 {
@@ -108,6 +112,12 @@ impl DistanceType for f32 {
     }
     fn sqrt(self) -> Self {
         self.sqrt()
+    }
+    fn to_f64(self) -> f64 {
+        self as f64
+    }
+    fn from_f64(x: f64) -> Self {
+        x as f32
     }
 }
 
@@ -121,26 +131,20 @@ impl DistanceType for f64 {
     fn sqrt(self) -> Self {
         self.sqrt()
     }
+    fn to_f64(self) -> f64 {
+        self
+    }
+    fn from_f64(x: f64) -> Self {
+        x
+    }
 }
 
 pub(crate) fn dist_value_as_f64<D: DistanceType>(d: D) -> f64 {
-    if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-        && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-    {
-        unsafe { std::mem::transmute_copy(&d) }
-    } else {
-        0.0
-    }
+    d.to_f64()
 }
 
 pub(crate) fn dist_value_from_f64<D: DistanceType>(x: f64) -> D {
-    if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-        && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-    {
-        unsafe { std::mem::transmute_copy(&x) }
-    } else {
-        D::zero()
-    }
+    D::from_f64(x)
 }
 
 /// Erweiterte Metrik `d(K,K) + |εa − εb|`.
@@ -1273,11 +1277,8 @@ where
         }
 
         let total_radius = estimated_radius_1 + estimated_radius_2;
-        if std::mem::size_of::<D>() == std::mem::size_of::<f64>() {
-            let bound_f64: f64 = unsafe { std::mem::transmute_copy(&estimated_radius_bound) };
-            if total_radius >= bound_f64 {
-                return estimated_radius_bound;
-            }
+        if total_radius >= estimated_radius_bound.to_f64() {
+            return estimated_radius_bound;
         }
 
         to_1.children.clear();
@@ -1308,13 +1309,7 @@ where
             }
         }
 
-        if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-            && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-        {
-            unsafe { std::mem::transmute_copy(&total_radius) }
-        } else {
-            estimated_radius_bound
-        }
+        D::from_f64(total_radius)
     }
 
     /// Entfernt einen Eintrag anhand seiner stabilen ID.
