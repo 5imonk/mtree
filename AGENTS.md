@@ -26,7 +26,7 @@ rust/
 | `.` (dieser Baum) | `main` | M-Tree, Queries, opt-in Live- und Active-kNN-Graph |
 | `../mtree-experiment` | `experiment/benches` | Crate `mtree-experiment` (`publish = false`): Criterion-Benches, Report-Examples, Dashboard `viz/` |
 
-Die Harness hängt per `path = "../mtree"` mit Feature `knn_stats` an **diesem** Checkout. Änderungen an der Library sind dort sofort sichtbar; die Harness-Quellen liegen nur auf dem Orphan. Diese `AGENTS.md` steht auf `main` und ist im anderen Worktree nicht mit dabei.
+Die Harness hängt per `path = "../mtree"` mit Feature `knn_stats` an **diesem** Checkout. Änderungen an der Library sind dort sofort sichtbar; die Harness-Quellen liegen nur auf dem Orphan. Hinweise für Arbeit in dem Worktree: [`../mtree-experiment/AGENTS.md`](../mtree-experiment/AGENTS.md). Diese Datei hier steht nur auf `main`.
 
 Andere Remote-Branches (`release/*`, `feat/rknn-*`, `experiment/knn-seed-hint`, …) haben gemeinsame Historie mit `main` und sind Feature- oder Release-Branches, keine zweiten Standalone-Bäume. `release/*` sind Versionsstände, keine Arbeitskopie der Harness.
 
