@@ -1016,6 +1016,25 @@ where
         self.retarget_split_children(node1_id);
         self.retarget_split_children(node2_id);
 
+        // max_knn_distance für die neuen Split-Knoten aus den Kindern berechnen
+        if let Some(graph) = self.knn_graph.as_ref() {
+            for nid in [node1_id, node2_id] {
+                let mut m = 0.0_f64;
+                let mut infinite = false;
+                for child in &self.nodes[nid.index()].children {
+                    if let NodePtr::Object(oid) = child {
+                        let d = graph.knn_distance(*oid);
+                        if !d.is_finite() {
+                            infinite = true;
+                            break;
+                        }
+                        m = m.max(d);
+                    }
+                }
+                self.nodes[nid.index()].max_knn_distance = if infinite { f64::INFINITY } else { m };
+            }
+        }
+
         if is_root {
             let (k1, e1, cr1) = {
                 let n = &self.nodes[node1_id.index()];
@@ -1180,12 +1199,14 @@ where
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
 
+        // Deterministischen Seed aus den Kinder-Keys ableiten (keine Wallclock,
+        // damit Splits reproduzierbar sind und Tests deterministisch bleiben).
         let mut hasher = DefaultHasher::new();
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-            .hash(&mut hasher);
+        for child in children {
+            self.child_key(child).hash(&mut hasher);
+            self.child_epsilon(child).to_bits().hash(&mut hasher);
+            self.child_identity_hash(child).hash(&mut hasher);
+        }
         let seed = hasher.finish();
 
         let a_idx = (seed as usize) % children.len();

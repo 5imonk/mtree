@@ -318,8 +318,7 @@ where
             .unwrap()
             .set_forward(q, forward_hits);
         touched.push(q);
-        let _ = touched;
-        self.recompute_all_max_knn();
+        self.update_max_knn_for_touched(&touched);
     }
 
     /// Vor geometrischem Erase: Graph-Opfer patchen und Kanten von `q` lösen.
@@ -352,10 +351,11 @@ where
 
         // Refill after q is removed from all lists (still geometrically present —
         // exclude q explicitly so knn_search cannot re-add it).
+        let touched: Vec<EntryId> = victims.clone();
         for owner in victims {
             self.refill_forward_after_erase(owner, q);
         }
-        self.recompute_all_max_knn();
+        self.update_max_knn_for_touched(&touched);
     }
 
     fn refill_forward_after_erase(&mut self, owner: EntryId, exclude: EntryId) {
@@ -416,42 +416,78 @@ where
         )
     }
 
-    /// Bottom-up Max-Aggregation über den ganzen Baum (nach Split/Mutation).
-    pub(crate) fn recompute_all_max_knn(&mut self) {
-        if self.knn_graph.is_none() {
-            return;
-        }
-        let Some(root) = self.root else {
-            return;
+    /// Berechnet max_knn_distance für einen einzelnen Routing-Knoten aus
+    /// seinen Kindern (inkl. INFINITY-Propagation bei unvollständigen Listen).
+    fn compute_node_max_knn(&self, node_id: NodeId) -> f64 {
+        let Some(graph) = self.knn_graph.as_ref() else {
+            return 0.0;
         };
-        self.recompute_max_knn_subtree(root);
-    }
-
-    fn recompute_max_knn_subtree(&mut self, node_id: NodeId) -> f64 {
-        let children: Vec<NodePtr> = self.nodes[node_id.index()].children.clone();
+        let node = &self.nodes[node_id.index()];
         let mut m = 0.0_f64;
-        for child in children {
+        for child in &node.children {
             match child {
                 NodePtr::Object(oid) => {
-                    let d = self.knn_graph.as_ref().unwrap().knn_distance(oid);
+                    let d = graph.knn_distance(*oid);
                     if !d.is_finite() {
-                        self.nodes[node_id.index()].max_knn_distance = f64::INFINITY;
                         return f64::INFINITY;
                     }
                     m = m.max(d);
                 }
                 NodePtr::Routing(cid) => {
-                    let d = self.recompute_max_knn_subtree(cid);
+                    let d = self.nodes[cid.index()].max_knn_distance;
                     if !d.is_finite() {
-                        self.nodes[node_id.index()].max_knn_distance = f64::INFINITY;
                         return f64::INFINITY;
                     }
                     m = m.max(d);
                 }
             }
         }
-        self.nodes[node_id.index()].max_knn_distance = m;
         m
+    }
+
+    /// Aktualisiert max_knn_distance für die Vorfahren aller `touched`-Einträge.
+    /// Ersetzt den O(n)-Full-Tree-Walk von `recompute_all_max_knn` nach
+    /// lokalen Graph-Mutationen.
+    fn update_max_knn_for_touched(&mut self, touched: &[EntryId]) {
+        if self.knn_graph.is_none() {
+            return;
+        }
+        // Alle eindeutigen Vorfahren sammeln (dedup über Vec::contains,
+        // die Pfade sind kurz und die Anzahl berührter Knoten klein).
+        let mut ancestors: Vec<NodeId> = Vec::new();
+        for &id in touched {
+            let Some(mut current) = self.object(id).parent() else {
+                continue;
+            };
+            loop {
+                if ancestors.contains(&current) {
+                    break;
+                }
+                ancestors.push(current);
+                let Some(parent) = self.nodes[current.index()].parent else {
+                    break;
+                };
+                current = parent;
+            }
+        }
+
+        // Mehrere Bottom-Up-Pässe, bis sich nichts mehr ändert.
+        // Ein Pass reicht meist; selten sind zwei nötig (wenn ein Kind sinkt
+        // und ein anderes steigt). O(ancestors * Pässe) statt O(n).
+        let mut changed = true;
+        let mut passes = 0;
+        while changed && passes < 10 {
+            changed = false;
+            passes += 1;
+            for &node_id in &ancestors {
+                let old_max = self.nodes[node_id.index()].max_knn_distance;
+                let new_max = self.compute_node_max_knn(node_id);
+                if new_max != old_max {
+                    self.nodes[node_id.index()].max_knn_distance = new_max;
+                    changed = true;
+                }
+            }
+        }
     }
 
     // ---- Active-only kNN-Graph ----
@@ -634,7 +670,6 @@ where
         for id in to_active {
             self.knn_graph_active_maintain_insert(id, false);
         }
-        self.recompute_all_max_knn_active();
     }
 
     /// Active-Graph aus dem Ziel-Set von null aufbauen.
@@ -671,7 +706,7 @@ where
         self.recompute_all_max_knn_active();
     }
 
-    pub(crate) fn knn_graph_active_maintain_insert(&mut self, q: EntryId, refresh_max: bool) {
+    pub(crate) fn knn_graph_active_maintain_insert(&mut self, q: EntryId, _refresh_max: bool) {
         if self.knn_graph_active.is_none() || self.get(q).is_none() {
             return;
         }
@@ -688,6 +723,7 @@ where
         };
 
         let mut forward_heap: BinaryHeap<MaintHeapEntry> = BinaryHeap::new();
+        let mut touched: Vec<EntryId> = Vec::new();
 
         if let Some(root) = self.root {
             let mut stack = vec![root];
@@ -719,11 +755,14 @@ where
 
                         let knn_d = self.knn_graph_active.as_ref().unwrap().knn_distance(pid);
                         if dist <= knn_d {
-                            let _ = self
+                            if let (true, _) = self
                                 .knn_graph_active
                                 .as_mut()
                                 .unwrap()
-                                .try_insert_neighbor(pid, q, dist);
+                                .try_insert_neighbor(pid, q, dist)
+                            {
+                                touched.push(pid);
+                            }
                         }
                     }
                 } else {
@@ -750,11 +789,14 @@ where
                                 let knn_d =
                                     self.knn_graph_active.as_ref().unwrap().knn_distance(pid);
                                 if dist <= knn_d {
-                                    let _ = self
+                                    if let (true, _) = self
                                         .knn_graph_active
                                         .as_mut()
                                         .unwrap()
-                                        .try_insert_neighbor(pid, q, dist);
+                                        .try_insert_neighbor(pid, q, dist)
+                                    {
+                                        touched.push(pid);
+                                    }
                                 }
                             }
                             NodePtr::Routing(cid) => {
@@ -792,12 +834,11 @@ where
             .as_mut()
             .unwrap()
             .set_forward(q, forward_hits);
-        if refresh_max {
-            self.recompute_all_max_knn_active();
-        }
+        touched.push(q);
+        self.update_max_knn_active_for_touched(&touched);
     }
 
-    pub(crate) fn knn_graph_active_maintain_erase(&mut self, q: EntryId, refresh_max: bool) {
+    pub(crate) fn knn_graph_active_maintain_erase(&mut self, q: EntryId, _refresh_max: bool) {
         if self.knn_graph_active.is_none() || !self.is_active_member(q) {
             return;
         }
@@ -832,14 +873,14 @@ where
         self.knn_graph_active.as_mut().unwrap().release_slot(q);
         self.set_active_member_bit(q, false);
 
-        for owner in victims {
-            if self.is_active_member(owner) {
-                self.refill_active_forward_after_erase(owner, q);
+        for owner in &victims {
+            if self.is_active_member(*owner) {
+                self.refill_active_forward_after_erase(*owner, q);
             }
         }
-        if refresh_max {
-            self.recompute_all_max_knn_active();
-        }
+        let mut touched = victims.clone();
+        touched.push(q);
+        self.update_max_knn_active_for_touched(&touched);
     }
 
     fn refill_active_forward_after_erase(&mut self, owner: EntryId, exclude: EntryId) {
@@ -961,5 +1002,75 @@ where
         }
         self.nodes[node_id.index()].max_knn_distance_active = m;
         m
+    }
+
+    /// Berechnet max_knn_distance_active für einen einzelnen Routing-Knoten
+    /// aus seinen Kindern (inkl. INFINITY-Propagation).
+    fn compute_node_max_knn_active(&self, node_id: NodeId) -> f64 {
+        let Some(graph) = self.knn_graph_active.as_ref() else {
+            return 0.0;
+        };
+        let node = &self.nodes[node_id.index()];
+        let mut m = 0.0_f64;
+        for child in &node.children {
+            match child {
+                NodePtr::Object(oid) => {
+                    if !self.is_active_member(*oid) {
+                        continue;
+                    }
+                    let d = graph.knn_distance(*oid);
+                    if !d.is_finite() {
+                        return f64::INFINITY;
+                    }
+                    m = m.max(d);
+                }
+                NodePtr::Routing(cid) => {
+                    let d = self.nodes[cid.index()].max_knn_distance_active;
+                    if !d.is_finite() {
+                        return f64::INFINITY;
+                    }
+                    m = m.max(d);
+                }
+            }
+        }
+        m
+    }
+
+    /// Aktualisiert max_knn_distance_active für die Vorfahren aller `touched`-Einträge.
+    fn update_max_knn_active_for_touched(&mut self, touched: &[EntryId]) {
+        if self.knn_graph_active.is_none() {
+            return;
+        }
+        let mut ancestors: Vec<NodeId> = Vec::new();
+        for &id in touched {
+            let Some(mut current) = self.object(id).parent() else {
+                continue;
+            };
+            loop {
+                if ancestors.contains(&current) {
+                    break;
+                }
+                ancestors.push(current);
+                let Some(parent) = self.nodes[current.index()].parent else {
+                    break;
+                };
+                current = parent;
+            }
+        }
+
+        let mut changed = true;
+        let mut passes = 0;
+        while changed && passes < 10 {
+            changed = false;
+            passes += 1;
+            for &node_id in &ancestors {
+                let old_max = self.nodes[node_id.index()].max_knn_distance_active;
+                let new_max = self.compute_node_max_knn_active(node_id);
+                if new_max != old_max {
+                    self.nodes[node_id.index()].max_knn_distance_active = new_max;
+                    changed = true;
+                }
+            }
+        }
     }
 }
