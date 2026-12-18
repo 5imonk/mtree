@@ -9,8 +9,15 @@ use crate::stats::NodeStats;
 use crate::tree::DistanceType;
 
 /// Bereichssuche (Annulus), die nur aktive Einträge liefert.
-pub struct FilteredQuery<'a, K, V, D = f64, S = crate::stats::DescendantCounter, Dist = DynDistance<K, D>, F = fn(EntryId, &V) -> bool>
-where
+pub struct FilteredQuery<
+    'a,
+    K,
+    V,
+    D = f64,
+    S = crate::stats::DescendantCounter,
+    Dist = DynDistance<K, D>,
+    F = fn(EntryId, &V) -> bool,
+> where
     K: Clone + Send + Sync,
     V: Send + Sync,
     D: DistanceType,
@@ -67,8 +74,15 @@ where
 }
 
 /// Radius-Suche, die nur aktive Einträge liefert.
-pub struct FilteredRangeQuery<'a, K, V, D = f64, S = crate::stats::DescendantCounter, Dist = DynDistance<K, D>, F = fn(EntryId, &V) -> bool>
-where
+pub struct FilteredRangeQuery<
+    'a,
+    K,
+    V,
+    D = f64,
+    S = crate::stats::DescendantCounter,
+    Dist = DynDistance<K, D>,
+    F = fn(EntryId, &V) -> bool,
+> where
     K: Clone + Send + Sync,
     V: Send + Sync,
     D: DistanceType,

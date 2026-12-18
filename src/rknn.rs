@@ -4,14 +4,14 @@
 
 //! Reverse-kNN Query und Insert-Maintenance-Walk (preInsert-Äquivalent).
 
+use crate::distance::Distance;
 use crate::entry::EntryId;
 use crate::knn_graph::KnnGraph;
 use crate::node::{NodeId, NodePtr};
-use crate::tree::{cmp_f64, dist_value_as_f64, DistanceType, MTree};
-use crate::distance::Distance;
 use crate::stats::NodeStats;
-use std::collections::BinaryHeap;
+use crate::tree::{cmp_f64, dist_value_as_f64, DistanceType, MTree};
 use std::cmp::Ordering;
+use std::collections::BinaryHeap;
 use std::hash::Hash;
 
 #[derive(Clone)]
@@ -70,7 +70,12 @@ where
     }
 
     /// Wie [`rknn_search`], mit Needle-Epsilon (Identity-Metrik).
-    pub fn rknn_search_eps(&self, needle: &K, needle_eps: f64, k: usize) -> Option<Vec<(EntryId, D)>> {
+    pub fn rknn_search_eps(
+        &self,
+        needle: &K,
+        needle_eps: f64,
+        k: usize,
+    ) -> Option<Vec<(EntryId, D)>> {
         let graph = self.knn_graph.as_ref()?;
         if k == 0 || k > graph.k_max {
             return None;
@@ -108,7 +113,9 @@ where
         let node = &self.nodes[node_id.index()];
         if node.is_leaf {
             for child in &node.children {
-                let NodePtr::Object(oid) = child else { continue };
+                let NodePtr::Object(oid) = child else {
+                    continue;
+                };
                 let obj = self.object(*oid);
                 let dist = self.metric(needle, needle_eps, obj.key(), obj.epsilon());
                 let dist_f = dist_value_as_f64(dist);
@@ -191,7 +198,9 @@ where
                 let children: Vec<NodePtr> = self.nodes[nid.index()].children.clone();
                 if is_leaf {
                     for child in children {
-                        let NodePtr::Object(pid) = child else { continue };
+                        let NodePtr::Object(pid) = child else {
+                            continue;
+                        };
                         if pid == q {
                             continue;
                         }
@@ -299,8 +308,7 @@ where
                 .collect();
         } else {
             forward_hits.sort_by(|a, b| {
-                cmp_f64(a.1, b.1)
-                    .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
+                cmp_f64(a.1, b.1).then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
             });
             forward_hits.truncate(k_max);
         }
@@ -319,12 +327,7 @@ where
         if self.knn_graph.is_none() {
             return;
         }
-        let victims: Vec<EntryId> = self
-            .knn_graph
-            .as_ref()
-            .unwrap()
-            .reverse_list(q)
-            .to_vec();
+        let victims: Vec<EntryId> = self.knn_graph.as_ref().unwrap().reverse_list(q).to_vec();
 
         for owner in &victims {
             self.knn_graph
@@ -342,10 +345,7 @@ where
             .map(|s| s.to_vec())
         {
             for (nb, _) in list {
-                self.knn_graph
-                    .as_mut()
-                    .unwrap()
-                    .remove_from_forward(q, nb);
+                self.knn_graph.as_mut().unwrap().remove_from_forward(q, nb);
             }
         }
         self.knn_graph.as_mut().unwrap().release_slot(q);
@@ -537,7 +537,9 @@ where
         let node = &self.nodes[node_id.index()];
         if node.is_leaf {
             for child in &node.children {
-                let NodePtr::Object(oid) = child else { continue };
+                let NodePtr::Object(oid) = child else {
+                    continue;
+                };
                 if !self.is_active_member(*oid) {
                     continue;
                 }
@@ -694,7 +696,9 @@ where
                 let children: Vec<NodePtr> = self.nodes[nid.index()].children.clone();
                 if is_leaf {
                     for child in children {
-                        let NodePtr::Object(pid) = child else { continue };
+                        let NodePtr::Object(pid) = child else {
+                            continue;
+                        };
                         if pid == q || !self.is_active_member(pid) {
                             continue;
                         }
@@ -896,10 +900,7 @@ where
             crate::search_config::KnnConfig::new()
                 .epsilon(eps)
                 .with_active(move |id: EntryId, _: &V| {
-                    membership
-                        .get(id.slot_index())
-                        .copied()
-                        .unwrap_or(false)
+                    membership.get(id.slot_index()).copied().unwrap_or(false)
                 }),
             &mut crate::scratch::QueryScratch::default(),
         );

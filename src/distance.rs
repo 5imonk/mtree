@@ -96,7 +96,7 @@ impl EuclideanDistance {
     unsafe fn euclidean_f32_simd_avx(a: &[f32], b: &[f32]) -> f32 {
         let len = a.len().min(b.len());
         let mut sum = _mm256_setzero_ps();
-        
+
         let chunks = len / 8;
         for i in 0..chunks {
             let idx = i * 8;
@@ -106,7 +106,7 @@ impl EuclideanDistance {
             let sq = _mm256_mul_ps(diff, diff);
             sum = _mm256_add_ps(sum, sq);
         }
-        
+
         // Horizontal sum
         let sum_high = _mm256_extractf128_ps(sum, 1);
         let sum_low = _mm256_castps256_ps128(sum);
@@ -114,22 +114,22 @@ impl EuclideanDistance {
         let sum64 = _mm_add_ps(sum128, _mm_movehl_ps(sum128, sum128));
         let sum32 = _mm_add_ss(sum64, _mm_shuffle_ps(sum64, sum64, 0x55));
         let mut result = _mm_cvtss_f32(sum32);
-        
+
         // Handle remainder
         for i in (chunks * 8)..len {
             let diff = a[i] - b[i];
             result += diff * diff;
         }
-        
+
         result.sqrt()
     }
-    
+
     /// Berechnet euklidische Distanz zwischen zwei f64-Vektoren mit SIMD
     #[target_feature(enable = "avx")]
     unsafe fn euclidean_f64_simd_avx(a: &[f64], b: &[f64]) -> f64 {
         let len = a.len().min(b.len());
         let mut sum = _mm256_setzero_pd();
-        
+
         let chunks = len / 4;
         for i in 0..chunks {
             let idx = i * 4;
@@ -139,23 +139,23 @@ impl EuclideanDistance {
             let sq = _mm256_mul_pd(diff, diff);
             sum = _mm256_add_pd(sum, sq);
         }
-        
+
         // Horizontal sum
         let sum_high = _mm256_extractf128_pd(sum, 1);
         let sum_low = _mm256_castpd256_pd128(sum);
         let sum128 = _mm_add_pd(sum_high, sum_low);
         let sum64 = _mm_add_pd(sum128, _mm_shuffle_pd(sum128, sum128, 0x1));
         let mut result = _mm_cvtsd_f64(sum64);
-        
+
         // Handle remainder
         for i in (chunks * 4)..len {
             let diff = a[i] - b[i];
             result += diff * diff;
         }
-        
+
         result.sqrt()
     }
-    
+
     /// Portable/Skalar-Fallback für f32 (wird genutzt wenn kein AVX oder Nicht-x86_64)
     fn euclidean_f32_portable(a: &[f32], b: &[f32]) -> f32 {
         Self::euclidean_scalar(a, b) as f32
@@ -165,7 +165,7 @@ impl EuclideanDistance {
     fn euclidean_f64_portable(a: &[f64], b: &[f64]) -> f64 {
         Self::euclidean_scalar(a, b)
     }
-    
+
     /// Skalare Fallback-Implementierung
     fn euclidean_scalar<T>(a: &[T], b: &[T]) -> f64
     where
@@ -179,7 +179,7 @@ impl EuclideanDistance {
         }
         sum.sqrt()
     }
-    
+
     /// Öffentliche Wrapper-Methode für euklidische Distanz zwischen zwei f64-Slices
     /// Nutzt SIMD-Optimierungen wenn verfügbar, sonst skalaren Fallback
     pub fn distance_slice(a: &[f64], b: &[f64]) -> f64 {
@@ -293,7 +293,7 @@ impl Point {
     pub fn new(coords: Vec<f64>) -> Self {
         Point(coords)
     }
-    
+
     /// Gibt die Koordinaten als Slice zurück
     pub fn coords(&self) -> &[f64] {
         &self.0
@@ -324,7 +324,7 @@ impl AsCoordinates for Point {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_euclidean_f32() {
         let dist = EuclideanDistance;
@@ -334,7 +334,7 @@ mod tests {
         let expected: f64 = ((3.0_f32 * 3.0 + 3.0 * 3.0 + 3.0 * 3.0).sqrt()).into();
         assert!((d - expected).abs() < 1e-5);
     }
-    
+
     #[test]
     fn test_euclidean_f64() {
         let dist = EuclideanDistance;
@@ -344,33 +344,33 @@ mod tests {
         let expected = ((3.0 * 3.0 + 3.0 * 3.0) as f64).sqrt();
         assert!((d - expected).abs() < 1e-10);
     }
-    
+
     #[test]
     fn test_point_as_coordinates() {
         let p1 = Point::new(vec![1.0, 2.0, 3.0]);
         let p2 = Point::new(vec![4.0, 5.0, 6.0]);
-        
+
         // Test AsCoordinates trait
         assert_eq!(p1.coordinates(), &[1.0, 2.0, 3.0]);
         assert_eq!(p2.coordinates(), &[4.0, 5.0, 6.0]);
-        
+
         // Test Distance mit SIMD-Optimierung
         let dist = EuclideanDistance;
         let d = dist.distance(&p1, &p2);
         let expected = ((3.0 * 3.0 + 3.0 * 3.0 + 3.0 * 3.0) as f64).sqrt();
         assert!((d - expected).abs() < 1e-10);
     }
-    
+
     #[test]
     fn test_point_hash_eq() {
         let p1 = Point::new(vec![1.0, 2.0, 3.0]);
         let p2 = Point::new(vec![1.0, 2.0, 3.0]);
         let p3 = Point::new(vec![1.0, 2.0, 4.0]);
-        
+
         // Test Eq
         assert_eq!(p1, p2);
         assert_ne!(p1, p3);
-        
+
         // Test Hash (gleiche Werte sollten gleichen Hash haben)
         use std::collections::HashSet;
         let mut set = HashSet::new();

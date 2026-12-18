@@ -110,10 +110,7 @@ mod tests {
             .filter(|(_, d)| *d < kth - 1e-12)
             .map(|(k, _)| *k)
             .collect();
-        assert_eq!(
-            got_nearer, exp_nearer,
-            "strictly nearer key sets differ"
-        );
+        assert_eq!(got_nearer, exp_nearer, "strictly nearer key sets differ");
     }
 
     #[test]
@@ -455,9 +452,7 @@ mod tests {
         ]
     }
 
-    fn build_tree_and_vec(
-        data: &[((i64, i64), String)],
-    ) -> (TreeI64, Vec<((i64, i64), String)>) {
+    fn build_tree_and_vec(data: &[((i64, i64), String)]) -> (TreeI64, Vec<((i64, i64), String)>) {
         let mut tree = new_tree_i64();
         let vec_data: Vec<_> = data.to_vec();
         for (k, v) in data {
@@ -478,7 +473,10 @@ mod tests {
                     .range_search(&needle, RangeSearchConfig::new(radius))
                     .collect();
                 let naive_results = naive_range_search(&vec_data, &needle, radius);
-                let mtree_keys: BTreeSet<_> = mtree_results.iter().map(|(id, _)| tree.key(*id).unwrap()).collect();
+                let mtree_keys: BTreeSet<_> = mtree_results
+                    .iter()
+                    .map(|(id, _)| tree.key(*id).unwrap())
+                    .collect();
                 let naive_keys: BTreeSet<_> = naive_results.iter().map(|(k, _)| *k).collect();
                 assert_eq!(
                     mtree_keys.len(),
@@ -508,7 +506,10 @@ mod tests {
                     .search(&needle, SearchConfig::new(min_r, max_r))
                     .collect();
                 let naive_results = naive_search_min_max(&vec_data, &needle, min_r, max_r);
-                let mtree_keys: BTreeSet<_> = mtree_results.iter().map(|(id, _)| tree.key(*id).unwrap()).collect();
+                let mtree_keys: BTreeSet<_> = mtree_results
+                    .iter()
+                    .map(|(id, _)| tree.key(*id).unwrap())
+                    .collect();
                 let naive_keys: BTreeSet<_> = naive_results.iter().map(|(k, _)| *k).collect();
                 assert_eq!(mtree_keys.len(), naive_keys.len());
                 assert_eq!(mtree_keys, naive_keys);
@@ -530,10 +531,7 @@ mod tests {
                     .iter()
                     .map(|(id, d)| (tree.key(*id).unwrap(), *d))
                     .collect();
-                let expected: Vec<_> = naive_results
-                    .iter()
-                    .map(|(nk, _, d)| (*nk, *d))
-                    .collect();
+                let expected: Vec<_> = naive_results.iter().map(|(nk, _, d)| (*nk, *d)).collect();
                 assert_knn_matches_naive_allowing_ties(&got, &expected);
             }
         }
@@ -557,7 +555,10 @@ mod tests {
             .range_search(&needle, RangeSearchConfig::new(radius))
             .collect();
         let naive_results = naive_range_search(&vec_data, &needle, radius);
-        let mtree_keys: BTreeSet<_> = mtree_results.iter().map(|(id, _)| tree.key(*id).unwrap()).collect();
+        let mtree_keys: BTreeSet<_> = mtree_results
+            .iter()
+            .map(|(id, _)| tree.key(*id).unwrap())
+            .collect();
         let naive_keys: BTreeSet<_> = naive_results.iter().map(|(k, _)| *k).collect();
         assert_eq!(mtree_keys, naive_keys);
     }
@@ -576,7 +577,10 @@ mod tests {
                 .range_search(&needle, RangeSearchConfig::new(20.0))
                 .collect();
             let naive_results = naive_range_search(&vec_data, &needle, 20.0);
-            let mtree_keys: BTreeSet<_> = mtree_results.iter().map(|(id, _)| tree.key(*id).unwrap()).collect();
+            let mtree_keys: BTreeSet<_> = mtree_results
+                .iter()
+                .map(|(id, _)| tree.key(*id).unwrap())
+                .collect();
             let naive_keys: BTreeSet<_> = naive_results.iter().map(|(k, _)| *k).collect();
             assert_eq!(mtree_keys, naive_keys, "after insert {:?}", k);
         }
@@ -601,7 +605,8 @@ mod tests {
 
     use crate::distance::{EuclideanDistance, Point};
 
-    fn new_tree_point() -> MTree<Point, String, f64, crate::stats::DescendantCounter, EuclideanDistance> {
+    fn new_tree_point(
+    ) -> MTree<Point, String, f64, crate::stats::DescendantCounter, EuclideanDistance> {
         MTree::with_distance(EuclideanDistance)
     }
 
@@ -687,10 +692,7 @@ mod tests {
         let id_a = tree.insert((1, 2), "a".to_string()).unwrap();
         let id_b = tree.insert((3, 4), "b".to_string()).unwrap();
         let ids: Vec<_> = tree.iter().collect();
-        let payloads: Vec<_> = ids
-            .iter()
-            .map(|id| tree.payload(*id).unwrap())
-            .collect();
+        let payloads: Vec<_> = ids.iter().map(|id| tree.payload(*id).unwrap()).collect();
         assert_eq!(payloads.len(), 2);
         assert!(payloads.contains(&"a".to_string()));
         assert!(payloads.contains(&"b".to_string()));
@@ -878,7 +880,10 @@ mod tests {
                 .with_active(is_active)
                 .include_inactive(true),
         );
-        let payloads: Vec<_> = with_inactive.iter().map(|(id, _)| tree.payload(*id).unwrap()).collect();
+        let payloads: Vec<_> = with_inactive
+            .iter()
+            .map(|(id, _)| tree.payload(*id).unwrap())
+            .collect();
         assert!(payloads.contains(&"active:origin".to_string()));
         assert!(payloads.contains(&"inactive:one".to_string()));
         assert!(payloads.contains(&"active:two".to_string()));
@@ -1025,7 +1030,10 @@ mod tests {
                 RangeSearchConfig::new(3.0).with_active(|_id, v: &String| v.starts_with("active:")),
             )
             .collect();
-        let payloads: Vec<_> = results.iter().map(|(id, _)| tree.payload(*id).unwrap()).collect();
+        let payloads: Vec<_> = results
+            .iter()
+            .map(|(id, _)| tree.payload(*id).unwrap())
+            .collect();
         assert_eq!(results.len(), 2);
         assert!(payloads.contains(&"active:origin".to_string()));
         assert!(payloads.contains(&"active:two".to_string()));
@@ -1088,7 +1096,10 @@ mod tests {
             10,
             KnnConfig::new().min_radius(1.0).max_radius(3.0),
         );
-        let payloads: Vec<_> = hits.iter().map(|(id, _)| tree.payload(*id).unwrap()).collect();
+        let payloads: Vec<_> = hits
+            .iter()
+            .map(|(id, _)| tree.payload(*id).unwrap())
+            .collect();
         assert_eq!(hits.len(), 2);
         assert_eq!(payloads, vec!["d2".to_string(), "d3".to_string()]);
 
@@ -1154,7 +1165,10 @@ mod tests {
                 .with_active(is_active)
                 .include_inactive(true),
         );
-        let payloads: Vec<_> = with_inactive.iter().map(|(id, _)| tree.payload(*id).unwrap()).collect();
+        let payloads: Vec<_> = with_inactive
+            .iter()
+            .map(|(id, _)| tree.payload(*id).unwrap())
+            .collect();
         assert!(payloads.contains(&"inactive:b".to_string()));
         assert!(payloads.contains(&"active:c".to_string()));
         assert!(payloads.contains(&"inactive:d".to_string()));
@@ -1185,13 +1199,7 @@ mod tests {
         let ids: Vec<_> = tree.iter().collect();
         let entries: Vec<_> = ids
             .iter()
-            .map(|id| {
-                (
-                    tree.key(*id).unwrap(),
-                    *id,
-                    tree.epsilon(*id).unwrap(),
-                )
-            })
+            .map(|id| (tree.key(*id).unwrap(), *id, tree.epsilon(*id).unwrap()))
             .collect();
         for (key, id, eps) in &entries {
             let hits = tree.knn_from_entry(*id, 6, false, ()).unwrap();
@@ -1258,13 +1266,7 @@ mod tests {
         let ids: Vec<_> = tree.iter().collect();
         let entries: Vec<_> = ids
             .iter()
-            .map(|id| {
-                (
-                    tree.key(*id).unwrap(),
-                    *id,
-                    tree.epsilon(*id).unwrap(),
-                )
-            })
+            .map(|id| (tree.key(*id).unwrap(), *id, tree.epsilon(*id).unwrap()))
             .collect();
 
         // needle_eps: 0 für knn_search, Eintrags-ε für knn_from_entry.
@@ -1396,7 +1398,14 @@ mod tests {
             }
         }
 
-        fn assert_knn(tree: &TreeI64, live: &[Live], id: EntryId, key: (i64, i64), eps: f64, op: u64) {
+        fn assert_knn(
+            tree: &TreeI64,
+            live: &[Live],
+            id: EntryId,
+            key: (i64, i64),
+            eps: f64,
+            op: u64,
+        ) {
             let hits = tree.knn_from_entry(id, K, false, ()).unwrap_or_else(|| {
                 panic!("seed={SEED:#x} op={op} key={key:?} knn=fehlt brute=fehlt");
             });
@@ -1492,10 +1501,7 @@ mod tests {
             .range_search(&qkey, RangeSearchConfig::new(25.0))
             .map(|(id, _)| id)
             .collect();
-        let got: BTreeSet<_> = got_ids
-            .iter()
-            .map(|id| tree.key(*id).unwrap())
-            .collect();
+        let got: BTreeSet<_> = got_ids.iter().map(|id| tree.key(*id).unwrap()).collect();
         let expect: BTreeSet<_> = live
             .iter()
             .filter(|(_, key, eps)| metric_d(&qkey, 0.0, key, *eps) <= 25.0)
@@ -1579,13 +1585,7 @@ mod tests {
             hits.iter().map(|(_, d)| *d).collect()
         }
 
-        fn check_id(
-            tree: &TreeI64,
-            live: &[Live],
-            active: &HashSet<EntryId>,
-            idx: usize,
-            op: u64,
-        ) {
+        fn check_id(tree: &TreeI64, live: &[Live], active: &HashSet<EntryId>, idx: usize, op: u64) {
             let (id, key, eps) = live[idx];
             let hint = live
                 .iter()
@@ -1859,10 +1859,7 @@ mod tests {
                     let expect = naive_rknn(&data, &needle, k);
                     let got_ids: HashSet<_> = got.iter().map(|(id, _)| *id).collect();
                     let exp_ids: HashSet<_> = expect.iter().map(|(id, _)| *id).collect();
-                    assert_eq!(
-                        got_ids, exp_ids,
-                        "k_max={k_max} k={k} needle={needle:?}"
-                    );
+                    assert_eq!(got_ids, exp_ids, "k_max={k_max} k={k} needle={needle:?}");
                 }
             }
         }
@@ -1992,7 +1989,10 @@ mod tests {
             let ra = plain.rknn_search(&ka, 5).unwrap();
             let rb = with_hits.rknn_search(&kb, 5).unwrap();
             let sa: BTreeSet<_> = ra.iter().map(|(id, _)| plain.key(*id).unwrap()).collect();
-            let sb: BTreeSet<_> = rb.iter().map(|(id, _)| with_hits.key(*id).unwrap()).collect();
+            let sb: BTreeSet<_> = rb
+                .iter()
+                .map(|(id, _)| with_hits.key(*id).unwrap())
+                .collect();
             assert_eq!(sa, sb);
         }
     }
@@ -2030,7 +2030,12 @@ mod tests {
             }
         }
 
-        fn naive_forward(live: &[Live], id: EntryId, key: (i64, i64), eps: f64) -> Vec<(EntryId, f64)> {
+        fn naive_forward(
+            live: &[Live],
+            id: EntryId,
+            key: (i64, i64),
+            eps: f64,
+        ) -> Vec<(EntryId, f64)> {
             let mut brute: Vec<(EntryId, f64)> = live
                 .iter()
                 .filter(|(other, _, _)| *other != id)
@@ -2080,7 +2085,14 @@ mod tests {
             out
         }
 
-        fn assert_forward(tree: &TreeI64, live: &[Live], id: EntryId, key: (i64, i64), eps: f64, op: u64) {
+        fn assert_forward(
+            tree: &TreeI64,
+            live: &[Live],
+            id: EntryId,
+            key: (i64, i64),
+            eps: f64,
+            op: u64,
+        ) {
             let list = tree.knn_graph_neighbors(id).unwrap_or(&[]);
             let expect = naive_forward(live, id, key, eps);
             assert_eq!(
@@ -2214,7 +2226,11 @@ mod tests {
             }
         }
 
-        assert_eq!(tree.size(), live.len(), "seed={SEED:#x} op={op} size mismatch");
+        assert_eq!(
+            tree.size(),
+            live.len(),
+            "seed={SEED:#x} op={op} size mismatch"
+        );
         assert_graph_invariants(&tree);
         for &(id, key, eps) in &live {
             assert_forward(&tree, &live, id, key, eps, op);

@@ -696,12 +696,7 @@ where
         value: V,
         identity: &I,
     ) -> Result<EntryId, DuplicateKey> {
-        self.insert_with_identity_hash(
-            key,
-            value,
-            crate::distance::identity_hash(identity),
-            None,
-        )
+        self.insert_with_identity_hash(key, value, crate::distance::identity_hash(identity), None)
     }
 
     fn insert_with_identity_hash(
@@ -1414,7 +1409,12 @@ where
         self.index_try_insert(new_key, identity_hash, id)
             .map_err(|_| UpdateKeyError::DuplicateKey)?;
 
-        if self.by_id.get(id.index()).and_then(|o| o.as_ref()).is_none() {
+        if self
+            .by_id
+            .get(id.index())
+            .and_then(|o| o.as_ref())
+            .is_none()
+        {
             return Err(UpdateKeyError::NotFound);
         }
 
@@ -1437,10 +1437,12 @@ where
         let entry = obj_in(&self.by_id, id);
         if let Some(parent_id) = entry.parent() {
             let entry_id = id;
-            self.nodes[parent_id.index()].children.retain(|child| match child {
-                NodePtr::Object(oid) => *oid != entry_id,
-                _ => true,
-            });
+            self.nodes[parent_id.index()]
+                .children
+                .retain(|child| match child {
+                    NodePtr::Object(oid) => *oid != entry_id,
+                    _ => true,
+                });
 
             let ancestor = self.nodes[parent_id.index()].parent;
             let entry_value = entry.value();
@@ -1533,8 +1535,7 @@ where
 
             for sibling_id in sibling_ids {
                 let sibling = &self.nodes[sibling_id.index()];
-                let dist =
-                    self.metric(&node_key.0, node_key.1, &sibling.key, sibling.epsilon);
+                let dist = self.metric(&node_key.0, node_key.1, &sibling.key, sibling.epsilon);
 
                 if sibling.children.len() > self.min_node_size {
                     if dist < nearest_donor_distance {
@@ -1737,9 +1738,7 @@ where
 
         if !is_leaf {
             let from_stats = self.nodes[from_id.index()].stats.clone();
-            self.nodes[to_id.index()]
-                .stats
-                .add_descendants(&from_stats);
+            self.nodes[to_id.index()].stats.add_descendants(&from_stats);
         }
 
         if needs_recompute {

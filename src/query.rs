@@ -295,8 +295,14 @@ where
 }
 
 /// RangeQuery Iterator für Radius-Suchen
-pub struct RangeQuery<'a, K, V, D = f64, S = crate::stats::DescendantCounter, Dist = DynDistance<K, D>>
-where
+pub struct RangeQuery<
+    'a,
+    K,
+    V,
+    D = f64,
+    S = crate::stats::DescendantCounter,
+    Dist = DynDistance<K, D>,
+> where
     K: Clone + Send + Sync,
     V: Send + Sync,
     D: DistanceType,
@@ -485,8 +491,7 @@ where
                             0.0
                         };
 
-                        let radius_f64 = if std::mem::size_of::<D>()
-                            == std::mem::size_of::<f64>()
+                        let radius_f64 = if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
                             && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
                         {
                             unsafe { std::mem::transmute_copy(&self.radius) }

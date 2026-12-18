@@ -7,9 +7,7 @@
 use crate::entry::EntryId;
 use crate::node::{NodePtr, ObjectNode};
 use crate::scratch::QueryScratch;
-use crate::search::{
-    is_seeded_leaf, triangle_lower_bound, visit_seeded_leaf_objects, KnnSeedCtx,
-};
+use crate::search::{is_seeded_leaf, triangle_lower_bound, visit_seeded_leaf_objects, KnnSeedCtx};
 use crate::stats::NodeStats;
 use crate::tree::{
     cmp_f64, metric_f64, DistanceType, KnnDistanceKey, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
@@ -41,7 +39,8 @@ fn push_active_kth(active_distances: &mut BinaryHeap<KnnDistanceKey>, k: usize, 
 }
 
 fn skip_self(from: Option<&KnnSeedCtx>, id: EntryId) -> bool {
-    from.map(|c| c.exclude_self() && c.id == id).unwrap_or(false)
+    from.map(|c| c.exclude_self() && c.id == id)
+        .unwrap_or(false)
 }
 
 fn object_dist<K, V, D, S, Dist>(
@@ -130,26 +129,25 @@ where
         } = scratch;
         let prune_cell = Cell::new(f64::INFINITY);
 
-        let consider =
-            |obj: EntryId,
-             dist: f64,
-             pruning_relaxed: f64,
-             active_distances: &mut BinaryHeap<KnnDistanceKey>,
-             results: &mut Vec<(EntryId, f64, bool)>| {
-                if dist > pruning_relaxed {
-                    return;
-                }
-                let active = {
-                    let guard = self.object(obj).value();
-                    is_active(obj, guard)
-                };
-                if active {
-                    results.push((obj, dist, true));
-                    push_active_kth(active_distances, k, dist);
-                } else if include_inactive {
-                    results.push((obj, dist, false));
-                }
+        let consider = |obj: EntryId,
+                        dist: f64,
+                        pruning_relaxed: f64,
+                        active_distances: &mut BinaryHeap<KnnDistanceKey>,
+                        results: &mut Vec<(EntryId, f64, bool)>| {
+            if dist > pruning_relaxed {
+                return;
+            }
+            let active = {
+                let guard = self.object(obj).value();
+                is_active(obj, guard)
             };
+            if active {
+                results.push((obj, dist, true));
+                push_active_kth(active_distances, k, dist);
+            } else if include_inactive {
+                results.push((obj, dist, false));
+            }
+        };
 
         if let Some(ctx) = from {
             if let Some(leaf_id) = ctx.leaf {
@@ -180,13 +178,7 @@ where
                         } else {
                             f64::INFINITY
                         };
-                        consider(
-                            obj,
-                            dist,
-                            pruning_relaxed,
-                            active_distances,
-                            results,
-                        );
+                        consider(obj, dist, pruning_relaxed, active_distances, results);
                         let pruning_radius = if active_distances.len() >= k {
                             active_distances
                                 .peek()
@@ -261,13 +253,7 @@ where
                         }
                         let dist =
                             object_dist(self.object(oid), needle, needle_eps, from, distance_fn);
-                        consider(
-                            oid,
-                            dist,
-                            pruning_radius_relaxed,
-                            active_distances,
-                            results,
-                        );
+                        consider(oid, dist, pruning_radius_relaxed, active_distances, results);
                     }
                 }
                 continue;
@@ -335,9 +321,7 @@ where
                 all.retain(|(id, _)| *id != from.id);
             }
         }
-        all.sort_by(|a, b| {
-            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
-        });
+        all.sort_by(|a, b| cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1)));
 
         let mut out = Vec::new();
         let mut active_count = 0usize;
@@ -453,29 +437,28 @@ where
         } = scratch;
         let prune_cell = Cell::new(f64::INFINITY);
 
-        let consider =
-            |obj: EntryId,
-             dist: f64,
-             effective_max_relaxed: f64,
-             active_distances: &mut BinaryHeap<KnnDistanceKey>,
-             results: &mut Vec<(EntryId, f64, bool)>| {
-                if dist <= min_r || dist > max_r {
-                    return;
-                }
-                if dist > effective_max_relaxed {
-                    return;
-                }
-                let active = {
-                    let guard = self.object(obj).value();
-                    is_active(obj, guard)
-                };
-                if active {
-                    results.push((obj, dist, true));
-                    push_active_kth(active_distances, k, dist);
-                } else if include_inactive {
-                    results.push((obj, dist, false));
-                }
+        let consider = |obj: EntryId,
+                        dist: f64,
+                        effective_max_relaxed: f64,
+                        active_distances: &mut BinaryHeap<KnnDistanceKey>,
+                        results: &mut Vec<(EntryId, f64, bool)>| {
+            if dist <= min_r || dist > max_r {
+                return;
+            }
+            if dist > effective_max_relaxed {
+                return;
+            }
+            let active = {
+                let guard = self.object(obj).value();
+                is_active(obj, guard)
             };
+            if active {
+                results.push((obj, dist, true));
+                push_active_kth(active_distances, k, dist);
+            } else if include_inactive {
+                results.push((obj, dist, false));
+            }
+        };
 
         if let Some(ctx) = from {
             if let Some(leaf_id) = ctx.leaf {
@@ -507,13 +490,7 @@ where
                         } else {
                             f64::INFINITY
                         };
-                        consider(
-                            obj,
-                            dist,
-                            effective_max_relaxed,
-                            active_distances,
-                            results,
-                        );
+                        consider(obj, dist, effective_max_relaxed, active_distances, results);
                         let kth = if active_distances.len() >= k {
                             active_distances
                                 .peek()
@@ -601,13 +578,7 @@ where
                         }
                         let dist =
                             object_dist(self.object(oid), needle, needle_eps, from, distance_fn);
-                        consider(
-                            oid,
-                            dist,
-                            effective_max_relaxed,
-                            active_distances,
-                            results,
-                        );
+                        consider(oid, dist, effective_max_relaxed, active_distances, results);
                     }
                 }
                 continue;
@@ -654,14 +625,7 @@ where
             }
         }
 
-        finish_filtered_range_knn(
-            results,
-            active_distances,
-            k,
-            include_inactive,
-            min_r,
-            max_r,
-        )
+        finish_filtered_range_knn(results, active_distances, k, include_inactive, min_r, max_r)
     }
 
     fn knn_search_range_filtered_fallback(
@@ -695,9 +659,7 @@ where
             let dist = dist_as_f64(*d);
             dist > min_r && dist <= max_r
         });
-        all.sort_by(|a, b| {
-            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
-        });
+        all.sort_by(|a, b| cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1)));
 
         let mut out = Vec::new();
         let mut active_count = 0usize;

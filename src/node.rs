@@ -2,9 +2,9 @@
 // Released under the GNU Lesser General Public License version 3,
 // see accompanying file LICENSE or <https://www.gnu.org/licenses/>.
 
-use std::cell::UnsafeCell;
 use crate::entry::EntryId;
 use crate::stats::NodeStats;
+use std::cell::UnsafeCell;
 
 /// Index in die Routing-Arena von [`crate::tree::MTree`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -52,8 +52,14 @@ where
     _stats: std::marker::PhantomData<S>,
 }
 
-unsafe impl<K: Send, V: Send, S: Send> Send for ObjectNode<K, V, S> where S: crate::stats::NodeStats<K, V> {}
-unsafe impl<K: Sync, V: Sync, S: Sync> Sync for ObjectNode<K, V, S> where S: crate::stats::NodeStats<K, V> {}
+unsafe impl<K: Send, V: Send, S: Send> Send for ObjectNode<K, V, S> where
+    S: crate::stats::NodeStats<K, V>
+{
+}
+unsafe impl<K: Sync, V: Sync, S: Sync> Sync for ObjectNode<K, V, S> where
+    S: crate::stats::NodeStats<K, V>
+{
+}
 
 impl<K, V, S> ObjectNode<K, V, S>
 where

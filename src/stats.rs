@@ -6,24 +6,24 @@
 pub trait NodeStats<K, V>: Send + Sync {
     /// Anzahl der Nachkommen
     fn get_descendant_count(&self) -> usize;
-    
+
     /// Fügt einen Nachkommen hinzu
     fn add_descendant(&mut self, value: (&K, &V));
-    
+
     /// Fügt mehrere Nachkommen hinzu
     fn add_descendants(&mut self, from: &Self);
-    
+
     /// Entfernt mehrere Nachkommen
     fn remove_descendants(&mut self, from: &Self);
-    
+
     /// Entfernt einen Nachkommen
     fn remove_descendant(&mut self, value: (&K, &V));
-    
+
     /// Serialisierung (optional)
     fn serialize(&self, _os: &mut dyn std::io::Write) -> std::io::Result<()> {
         Ok(())
     }
-    
+
     /// Deserialisierung (optional)
     fn unserialize(&mut self, _is: &mut dyn std::io::Read) -> std::io::Result<()> {
         Ok(())
@@ -46,19 +46,19 @@ impl<K, V> NodeStats<K, V> for DescendantCounter {
     fn get_descendant_count(&self) -> usize {
         self.descendants
     }
-    
+
     fn add_descendant(&mut self, _value: (&K, &V)) {
         self.descendants += 1;
     }
-    
+
     fn add_descendants(&mut self, from: &Self) {
         self.descendants += from.descendants;
     }
-    
+
     fn remove_descendants(&mut self, from: &Self) {
         self.descendants -= from.descendants;
     }
-    
+
     fn remove_descendant(&mut self, _value: (&K, &V)) {
         self.descendants -= 1;
     }

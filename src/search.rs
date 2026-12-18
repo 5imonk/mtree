@@ -15,8 +15,7 @@ use crate::search_config::{
 };
 use crate::stats::NodeStats;
 use crate::tree::{
-    cmp_f64, metric_f64, DistanceType, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR,
-    UPPER_BOUND_FACTOR,
+    cmp_f64, metric_f64, DistanceType, KnnQueueEntry, MTree, LOWER_BOUND_FACTOR, UPPER_BOUND_FACTOR,
 };
 use std::cell::Cell;
 use std::collections::BinaryHeap;
@@ -39,7 +38,12 @@ pub(crate) struct KnnSeedCtx {
 
 impl KnnSeedCtx {
     pub(crate) fn exclude_self(&self) -> bool {
-        matches!(self.mode, KnnSeedMode::FromEntry { include_self: false })
+        matches!(
+            self.mode,
+            KnnSeedMode::FromEntry {
+                include_self: false
+            }
+        )
     }
 
     /// Distanz 0 nur im FromEntry-Modus (Needle-Key = Seed-Key).
@@ -49,7 +53,9 @@ impl KnnSeedCtx {
 }
 
 pub(crate) fn is_seeded_leaf(from: Option<&KnnSeedCtx>, node: NodeId) -> bool {
-    from.and_then(|f| f.leaf).map(|leaf| leaf == node).unwrap_or(false)
+    from.and_then(|f| f.leaf)
+        .map(|leaf| leaf == node)
+        .unwrap_or(false)
 }
 
 /// Seed-Leaf zuerst bewerten: FromEntry mit Distanz 0, Hint mit echter Distanz.
@@ -143,10 +149,7 @@ fn note_knn_hit(hits: &mut BinaryHeap<KnnHitEntry>, k: usize, id: EntryId, dist:
 fn finish_knn_hits(hits: &mut BinaryHeap<KnnHitEntry>) -> Vec<(EntryId, f64)> {
     let mut out: Vec<_> = hits.drain().map(|h| (h.id, h.dist)).collect();
     // Distanz primär; EntryId sekundär für deterministische Gleichstands-Ordnung.
-    out.sort_by(|a, b| {
-        cmp_f64(a.1, b.1)
-            .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
-    });
+    out.sort_by(|a, b| cmp_f64(a.1, b.1).then_with(|| a.0.slot_index().cmp(&b.0.slot_index())));
     out
 }
 
@@ -306,14 +309,7 @@ where
             mode: KnnSeedMode::FromEntry { include_self },
         };
         let cfg = config.into_knn_config();
-        Some(self.knn_search_dispatch(
-            obj.key(),
-            needle_eps,
-            k,
-            cfg,
-            Some(&ctx),
-            scratch,
-        ))
+        Some(self.knn_search_dispatch(obj.key(), needle_eps, k, cfg, Some(&ctx), scratch))
     }
 
     fn knn_search_dispatch(
@@ -399,8 +395,7 @@ where
         // Nur bestätigte Objektdistanzen. Teilbaum-Oberschranken zählen nicht als Nachbar,
         // sonst fällt der Pruning-Radius unter die echte k-te Distanz.
         let prune_cell = Cell::new(f64::INFINITY);
-        let confirmed_kth =
-            |hits: &BinaryHeap<KnnHitEntry>| -> f64 { knn_kth_dist(hits, k) };
+        let confirmed_kth = |hits: &BinaryHeap<KnnHitEntry>| -> f64 { knn_kth_dist(hits, k) };
 
         if let Some(ctx) = from {
             if let Some(leaf_id) = ctx.leaf {
@@ -481,8 +476,7 @@ where
                                 continue;
                             }
                         }
-                        let dist = if from.map(|c| c.zero_dist_for(oid)).unwrap_or(false)
-                        {
+                        let dist = if from.map(|c| c.zero_dist_for(oid)).unwrap_or(false) {
                             0.0
                         } else {
                             let obj_node = self.object(oid);
@@ -583,10 +577,9 @@ where
         if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
             && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
         {
-            let results_f64 =
-                self.knn_search_range_with_queue(
-                    needle, needle_eps, k, min_radius, max_radius, from, scratch,
-                );
+            let results_f64 = self.knn_search_range_with_queue(
+                needle, needle_eps, k, min_radius, max_radius, from, scratch,
+            );
             return results_f64
                 .into_iter()
                 .map(|(id, d)| (id, unsafe { std::mem::transmute_copy(&d) }))
@@ -704,8 +697,7 @@ where
                                 continue;
                             }
                         }
-                        let dist = if from.map(|c| c.zero_dist_for(oid)).unwrap_or(false)
-                        {
+                        let dist = if from.map(|c| c.zero_dist_for(oid)).unwrap_or(false) {
                             0.0
                         } else {
                             let obj_node = self.object(oid);
@@ -799,9 +791,7 @@ where
             let dist = dist_as_f64(*d);
             dist > min_r && dist <= max_r
         });
-        all.sort_by(|a, b| {
-            cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1))
-        });
+        all.sort_by(|a, b| cmp_f64(dist_as_f64(a.1), dist_as_f64(b.1)));
         all.into_iter().take(k).collect()
     }
 }

@@ -99,8 +99,7 @@ impl KnnGraph {
         self.ensure_slot(id.slot_index());
         neighbors.truncate(self.k_max);
         neighbors.sort_by(|a, b| {
-            cmp_f64(a.1, b.1)
-                .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
+            cmp_f64(a.1, b.1).then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         // Drop reverse edges from previous forward.
         if let Some(old) = self.forward[id.slot_index()].take() {
@@ -175,8 +174,7 @@ impl KnnGraph {
         }
         list.push((cand, dist));
         list.sort_by(|a, b| {
-            cmp_f64(a.1, b.1)
-                .then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
+            cmp_f64(a.1, b.1).then_with(|| a.0.slot_index().cmp(&b.0.slot_index()))
         });
         let mut dropped = None;
         if list.len() > k_max {

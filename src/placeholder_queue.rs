@@ -4,8 +4,8 @@
 
 #![allow(dead_code)]
 
-use std::collections::{BinaryHeap, HashMap};
 use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashMap};
 
 /// Placeholder für k-NN-Optimierung
 /// Verwaltet obere Schranken für Distanzen mit Tag-basierten Updates
@@ -77,7 +77,11 @@ where
     Tag: std::hash::Hash + Eq + Clone,
 {
     /// Erstellt eine neue PlaceholderQueue
-    pub fn new(max_size: usize, compare: impl Fn(&Key, &Key) -> bool + 'static, max_key: Key) -> Self {
+    pub fn new(
+        max_size: usize,
+        compare: impl Fn(&Key, &Key) -> bool + 'static,
+        max_key: Key,
+    ) -> Self {
         Self {
             heap: BinaryHeap::new(),
             tag_table: HashMap::new(),
@@ -86,9 +90,15 @@ where
             max_key,
         }
     }
-    
+
     /// Fügt einen Placeholder hinzu oder aktualisiert einen bestehenden
-    pub fn add_placeholder(&mut self, _from_placeholder: Tag, upper_bound: Key, multiplicity: usize, tag: Tag) {
+    pub fn add_placeholder(
+        &mut self,
+        _from_placeholder: Tag,
+        upper_bound: Key,
+        multiplicity: usize,
+        tag: Tag,
+    ) {
         // Prüfe ob Tag bereits existiert
         if let Some(_existing_idx) = self.tag_table.get(&tag) {
             // Tag existiert bereits - aktualisiere wenn upper_bound kleiner ist
@@ -155,7 +165,7 @@ where
             }
         }
     }
-    
+
     /// Gibt den größten Key zurück.
     /// Bei k-NN-Nutzung entspricht dies dem aktuellen Pruning-Radius (k‑te kleinste obere Schranke).
     pub fn get_max_key(&self) -> Key {
@@ -165,12 +175,12 @@ where
             self.max_key.clone()
         }
     }
-    
+
     /// Gibt die Anzahl der Placeholder zurück
     pub fn len(&self) -> usize {
         self.heap.len()
     }
-    
+
     /// Prüft ob die Queue leer ist
     pub fn is_empty(&self) -> bool {
         self.heap.is_empty()
