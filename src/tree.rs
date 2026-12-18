@@ -97,6 +97,10 @@ pub trait DistanceType: Copy + Send + Sync + PartialOrd + 'static {
     fn infinity() -> Self;
     fn zero() -> Self;
     fn sqrt(self) -> Self;
+    /// Sichere Konvertierung nach f64 (für Heap-Ordnung und Vergleiche).
+    fn to_f64(self) -> f64;
+    /// Sichere Konvertierung von f64.
+    fn from_f64(x: f64) -> Self;
 }
 
 impl DistanceType for f32 {
@@ -108,6 +112,12 @@ impl DistanceType for f32 {
     }
     fn sqrt(self) -> Self {
         self.sqrt()
+    }
+    fn to_f64(self) -> f64 {
+        self as f64
+    }
+    fn from_f64(x: f64) -> Self {
+        x as f32
     }
 }
 
@@ -121,26 +131,20 @@ impl DistanceType for f64 {
     fn sqrt(self) -> Self {
         self.sqrt()
     }
+    fn to_f64(self) -> f64 {
+        self
+    }
+    fn from_f64(x: f64) -> Self {
+        x
+    }
 }
 
 pub(crate) fn dist_value_as_f64<D: DistanceType>(d: D) -> f64 {
-    if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-        && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-    {
-        unsafe { std::mem::transmute_copy(&d) }
-    } else {
-        0.0
-    }
+    d.to_f64()
 }
 
 pub(crate) fn dist_value_from_f64<D: DistanceType>(x: f64) -> D {
-    if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-        && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-    {
-        unsafe { std::mem::transmute_copy(&x) }
-    } else {
-        D::zero()
-    }
+    D::from_f64(x)
 }
 
 /// Erweiterte Metrik `d(K,K) + |εa − εb|`.
@@ -1012,6 +1016,25 @@ where
         self.retarget_split_children(node1_id);
         self.retarget_split_children(node2_id);
 
+        // max_knn_distance für die neuen Split-Knoten aus den Kindern berechnen
+        if let Some(graph) = self.knn_graph.as_ref() {
+            for nid in [node1_id, node2_id] {
+                let mut m = 0.0_f64;
+                let mut infinite = false;
+                for child in &self.nodes[nid.index()].children {
+                    if let NodePtr::Object(oid) = child {
+                        let d = graph.knn_distance(*oid);
+                        if !d.is_finite() {
+                            infinite = true;
+                            break;
+                        }
+                        m = m.max(d);
+                    }
+                }
+                self.nodes[nid.index()].max_knn_distance = if infinite { f64::INFINITY } else { m };
+            }
+        }
+
         if is_root {
             let (k1, e1, cr1) = {
                 let n = &self.nodes[node1_id.index()];
@@ -1176,12 +1199,14 @@ where
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
 
+        // Deterministischen Seed aus den Kinder-Keys ableiten (keine Wallclock,
+        // damit Splits reproduzierbar sind und Tests deterministisch bleiben).
         let mut hasher = DefaultHasher::new();
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-            .hash(&mut hasher);
+        for child in children {
+            self.child_key(child).hash(&mut hasher);
+            self.child_epsilon(child).to_bits().hash(&mut hasher);
+            self.child_identity_hash(child).hash(&mut hasher);
+        }
         let seed = hasher.finish();
 
         let a_idx = (seed as usize) % children.len();
@@ -1273,11 +1298,8 @@ where
         }
 
         let total_radius = estimated_radius_1 + estimated_radius_2;
-        if std::mem::size_of::<D>() == std::mem::size_of::<f64>() {
-            let bound_f64: f64 = unsafe { std::mem::transmute_copy(&estimated_radius_bound) };
-            if total_radius >= bound_f64 {
-                return estimated_radius_bound;
-            }
+        if total_radius >= estimated_radius_bound.to_f64() {
+            return estimated_radius_bound;
         }
 
         to_1.children.clear();
@@ -1308,13 +1330,7 @@ where
             }
         }
 
-        if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-            && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-        {
-            unsafe { std::mem::transmute_copy(&total_radius) }
-        } else {
-            estimated_radius_bound
-        }
+        D::from_f64(total_radius)
     }
 
     /// Entfernt einen Eintrag anhand seiner stabilen ID.

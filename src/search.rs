@@ -115,13 +115,7 @@ fn retain_exclude_self<D>(results: &mut Vec<(EntryId, D)>, from: Option<&KnnSeed
 }
 
 fn dist_as_f64<D: DistanceType>(d: D) -> f64 {
-    if std::mem::size_of::<D>() == std::mem::size_of::<f64>()
-        && std::mem::align_of::<D>() == std::mem::align_of::<f64>()
-    {
-        unsafe { std::mem::transmute_copy(&d) }
-    } else {
-        0.0
-    }
+    d.to_f64()
 }
 
 /// Pruning-Radius: größte Distanz im gecappten Hit-Heap, sobald `k` Treffer vorliegen,
@@ -372,7 +366,7 @@ where
                 self.knn_search_with_placeholder_queue(needle, needle_eps, k, from, scratch);
             return results_f64
                 .into_iter()
-                .map(|(id, d)| (id, unsafe { std::mem::transmute_copy(&d) }))
+                .map(|(id, d)| (id, D::from_f64(d)))
                 .collect();
         }
         self.knn_search_fallback(needle, needle_eps, k, from)
@@ -582,7 +576,7 @@ where
             );
             return results_f64
                 .into_iter()
-                .map(|(id, d)| (id, unsafe { std::mem::transmute_copy(&d) }))
+                .map(|(id, d)| (id, D::from_f64(d)))
                 .collect();
         }
         self.knn_search_range_fallback(needle, needle_eps, k, min_radius, max_radius, from)
