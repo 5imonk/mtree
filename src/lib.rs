@@ -7,7 +7,6 @@ pub mod entry;
 pub mod filtered;
 pub(crate) mod knn_graph;
 pub(crate) mod node;
-pub(crate) mod placeholder_queue;
 pub mod query;
 mod rknn;
 mod scratch;
