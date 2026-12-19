@@ -8,6 +8,7 @@ pub mod filtered;
 pub(crate) mod knn_graph;
 pub(crate) mod node;
 pub mod query;
+mod knn_batch;
 mod rknn;
 mod scratch;
 mod search;
