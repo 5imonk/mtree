@@ -2,9 +2,22 @@
 
 ## [Unreleased]
 
+## [2.1.2]
+
+Kompatible Erweiterung seit 2.1.1. Default-Bäume unverändert.
+
 ### Added
 
 - Batched k-NN / Active-RkNN Query API: `MTree::knn_batch`, `MTree::knn_active_batch`, `MTree::knn_from_observer_batch`, `MTree::active_graph_neighbors_batch` (Modul `knn_batch`). Mehrere Punkte/Observer mit einem wiederverwendeten `QueryScratch` abfragen; Ergebnisse identisch zu den Einzelfunktionen.
+
+### Changed
+
+- Inkrementelle `max_knn_distance`-Updates im kNN-Graph.
+- Distanzwerte über `DistanceType` statt unsicherer `f64`-Transmutes.
+
+### Fixed
+
+- kNN-Sortierung mit `total_cmp`, damit NaN-Distanzen nicht mehr paniken.
 
 ## [2.1.1]
 

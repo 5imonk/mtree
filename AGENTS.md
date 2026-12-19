@@ -4,7 +4,7 @@ Kurzkontext für Arbeit an diesem Workspace. Nutzer-Einstieg: [README.md](README
 
 ## Workspace
 
-- Dieses Verzeichnis ist `main` von [`5imonk/mtree`](https://github.com/5imonk/mtree): eine Library-Crate (`src/lib.rs`), Version aus `Cargo.toml` (aktuell **2.1.1**, `mtree::VERSION`). Kein Workspace, keine Benches auf `main`.
+- Dieses Verzeichnis ist `main` von [`5imonk/mtree`](https://github.com/5imonk/mtree): eine Library-Crate (`src/lib.rs`), Version aus `Cargo.toml` (aktuell **2.1.2**, `mtree::VERSION`). Kein Workspace, keine Benches auf `main`.
 - Primärer Consumer: [`../sdo`](../sdo) ([`AGENTS.md`](../sdo/AGENTS.md), [`ARCHITECTURE.md`](../sdo/ARCHITECTURE.md)). Pin dort `path = "../mtree"`, nicht stillschweigend auf Git umstellen und den Pin nicht ohne Auftrag anheben.
 - **mtree ist Teil des SDO-Algorithmus.** Observer-Koordinaten sind M-Tree-Keys. Forward-kNN, der All-Live-Graph (`k_max = x`) und der Active-RkNN-Graph (Clustering, sobald χ gesetzt ist) kommen aus dieser Crate. `crates/sdo/src/tree_index.rs` mappt `ObserverIndex` ↔ `EntryId`.
 - Sprache im Dialog mit dem Maintainer: **Deutsch**. README, Changelog und die Docs unter `docs/` bleiben Deutsch.
