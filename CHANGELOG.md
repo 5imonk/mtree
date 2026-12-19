@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Batched k-NN / Active-RkNN Query API: `MTree::knn_batch`, `MTree::knn_active_batch`, `MTree::knn_from_observer_batch`, `MTree::active_graph_neighbors_batch` (Modul `knn_batch`). Mehrere Punkte/Observer mit einem wiederverwendeten `QueryScratch` abfragen; Ergebnisse identisch zu den Einzelfunktionen.
+
 ## [2.1.1]
 
 Opt-in Active-RkNN-Schicht (Option A). Default-Bäume ohne Graph unverändert.
