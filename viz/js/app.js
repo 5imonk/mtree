@@ -6,6 +6,7 @@ import { mount as paramSweep } from "./views/param_sweep.js";
 import { mount as rknnMutate } from "./views/rknn_mutate.js";
 import { mount as seedHint } from "./views/seed_hint.js";
 import { mount as fromEntry } from "./views/from_entry.js";
+import { mount as batch } from "./views/batch.js";
 import { mount as benches } from "./views/benches.js";
 
 const ROUTES = {
@@ -18,6 +19,7 @@ const ROUTES = {
   "rknn-mutate": rknnMutate,
   "seed-hint": seedHint,
   "from-entry": fromEntry,
+  batch: batch,
   benches: benches,
 };
 

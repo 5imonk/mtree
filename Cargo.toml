@@ -8,6 +8,9 @@ description = "Benchmarks and reports for mtree (depends on local or git main)"
 [dependencies]
 mtree = { path = "../mtree", features = ["knn_stats"] }
 rand = "0.8"
+
+[dev-dependencies]
+criterion = "0.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # kiddo 6 needs rustc ≥1.95; 5.3 is the established baseline on rustc 1.92.
@@ -18,9 +21,6 @@ rstar = "0.12"
 vpsearch = "2"
 vp_tree = "0.1.1"
 ball-tree = "0.5.2"
-
-[dev-dependencies]
-criterion = "0.5"
 
 [[bench]]
 name = "mtree_benches"
@@ -36,4 +36,8 @@ harness = false
 
 [[bench]]
 name = "rknn_active"
+harness = false
+
+[[bench]]
+name = "knn_batch"
 harness = false

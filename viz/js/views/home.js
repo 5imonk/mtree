@@ -44,6 +44,12 @@ const LINKS = [
     cmd: "cargo run --release --example knn_from_entry_report",
   },
   {
+    id: "batch",
+    title: "Batched Queries",
+    csv: "reports/knn_batch.csv",
+    cmd: "cargo run --release --example knn_batch_report",
+  },
+  {
     id: "benches",
     title: "Criterion Benches",
     csv: "reports/criterion_benches.csv",

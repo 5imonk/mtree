@@ -117,6 +117,22 @@ cargo run --release --example knn_from_entry_report  # → reports/knn_from_entr
 
 Viz: Hub → Seed Hint / From Entry.
 
+## Batched k-NN Queries
+
+Vergleich N× Einzelaufrufe vs. ein Batched-Aufruf (geteilter QueryScratch).
+Deckt `knn_batch`, `knn_active_batch`, `knn_from_observer_batch` und
+`active_graph_neighbors_batch` der Library ab.
+
+```bash
+cargo run --release --example knn_batch_report   # → reports/knn_batch.csv
+cargo bench --bench knn_batch
+```
+
+Writes CSV to `reports/knn_batch.csv`. Columns: `n,k,mode,is_batch,avg_ms,avg_routing,avg_leaves,speedup_vs_single`.
+Modes: `search_none` / `search_seed` / `batch_none` / `batch_seed`,
+`search_active` / `batch_active`, `from_entry_single` / `from_entry_batch`.
+Viz: Hub → Batched Queries.
+
 ## Criterion-Benches → Hub
 
 Nach einem Bench-Lauf die Estimates nach CSV exportieren:
